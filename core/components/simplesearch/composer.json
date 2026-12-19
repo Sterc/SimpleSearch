@@ -1,6 +1,6 @@
 {
-  "name": "modxcms/simplesearch",
-  "description": "description",
+  "name": "fastdevlab/simplesearchplus",
+  "description": "MODX resource search with optional AJAX and MiniShop3 integration.",
   "minimum-stability": "stable",
   "license": "GPL",
   "authors": [

@@ -1,11 +1,10 @@
-name: SimpleSearch
-lowCaseName: simplesearch
+name: SimpleSearchPlus
+lowCaseName: simplesearchplus
 description: >-
-  A simple search solution for MODX Revolution. Loosely based on AjaxSearch for
-  Evolution (minus the ajax). Only searches Resources; does not search dynamic
-  content.
-author: modxcms
-version: 3.0.0-beta
+  A MODX resource search component with optional vanilla JavaScript AJAX search
+  and MiniShop3 product field and option support.
+author: fastdevlab
+version: 1.0.0-beta
 chunks:
   - name: SearchForm
     file: searchform.chunk.tpl
@@ -326,7 +325,7 @@ systemSettings:
     value: ''
     area: Drivers
   - key: autosuggest_tv
-    value: simpleSearchAutoSuggestions
+    value: ''
     area: Autosuggest
 build:
   scriptsAfter: [resolve.fixsystemsettings.php]

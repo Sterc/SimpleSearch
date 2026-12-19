@@ -17,9 +17,10 @@ use MODX\Revolution\Transport\modPackageBuilder;
 use MODX\Revolution\modX;
 use xPDO\Transport\xPDOTransport;
 
-const SIMPLESEARCH_NAME = 'SimpleSearch';
-const SIMPLESEARCH_NAMESPACE = 'simplesearch';
-const SIMPLESEARCH_VERSION = '3.0.0-beta';
+const SIMPLESEARCH_NAME = 'SimpleSearchPlus';
+const SIMPLESEARCH_NAMESPACE = 'simplesearchplus';
+const SIMPLESEARCH_LEGACY_NAMESPACE = 'simplesearch';
+const SIMPLESEARCH_VERSION = '1.0.0-beta';
 const SIMPLESEARCH_RELEASE = 'pl';
 
 /** Print a useful error and stop the build. */
@@ -199,7 +200,7 @@ function addFileVehicle(modPackageBuilder $builder, string $source, string $targ
 }
 
 @set_time_limit(0);
-error_reporting(E_ALL);
+error_reporting(E_ALL & ~E_DEPRECATED);
 ini_set('display_errors', '1');
 
 $repoRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR;
@@ -284,6 +285,18 @@ if (!is_dir($outputDirectory) && !mkdir($outputDirectory, 0775, true) && !is_dir
 $builder = new modPackageBuilder($modx);
 $builder->directory = $outputDirectory;
 $builder->createPackage(SIMPLESEARCH_NAME, SIMPLESEARCH_VERSION, SIMPLESEARCH_RELEASE);
+// Keep the original namespace for existing lexicon and settings keys.
+if (!$builder->registerNamespace(
+    SIMPLESEARCH_LEGACY_NAMESPACE,
+    false,
+    true,
+    '{core_path}components/simplesearch/',
+    '{assets_path}components/simplesearch/'
+)) {
+    buildFail('Could not register the legacy SimpleSearch namespace in the transport package.');
+}
+
+// Register the new namespace last so it is the primary namespace for packaged elements.
 if (!$builder->registerNamespace(
     SIMPLESEARCH_NAMESPACE,
     false,
@@ -291,7 +304,7 @@ if (!$builder->registerNamespace(
     '{core_path}components/simplesearch/',
     '{assets_path}components/simplesearch/'
 )) {
-    buildFail('Could not register the SimpleSearch namespace in the transport package.');
+    buildFail('Could not register the SimpleSearchPlus namespace in the transport package.');
 }
 
 // Package component files before static elements so their source paths are in place at install time.
@@ -384,20 +397,34 @@ if (!$builder->putVehicle($categoryVehicle)) {
 
 $settings = [
     [
+        'key' => 'simplesearchplus.driver_class',
+        'value' => '',
+        'area' => 'Drivers',
+        'namespace' => SIMPLESEARCH_NAMESPACE,
+    ],
+    [
+        'key' => 'simplesearchplus.autosuggest_tv',
+        'value' => '',
+        'area' => 'Autosuggest',
+        'namespace' => SIMPLESEARCH_NAMESPACE,
+    ],
+    [
         'key' => 'simplesearch.driver_class',
         'value' => '',
         'area' => 'Drivers',
+        'namespace' => SIMPLESEARCH_LEGACY_NAMESPACE,
     ],
     [
         'key' => 'simplesearch.autosuggest_tv',
         'value' => 'simpleSearchAutoSuggestions',
         'area' => 'Autosuggest',
+        'namespace' => SIMPLESEARCH_LEGACY_NAMESPACE,
     ],
 ];
 foreach ($settings as $settingData) {
     $setting = $modx->newObject(modSystemSetting::class);
     $setting->fromArray($settingData + [
-        'namespace' => SIMPLESEARCH_NAMESPACE,
+        'namespace' => SIMPLESEARCH_LEGACY_NAMESPACE,
         'xtype' => 'textfield',
         'editedon' => 0,
     ], '', true, true);

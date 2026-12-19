@@ -30,7 +30,12 @@ class AutoSuggestions extends Processor {
     {
         $suggestions = [];
 
-        $suggestionsTv = $this->modx->getOption('simplesearch.autosuggest_tv', null, 'simpleSearchAutoSuggestions');
+        $suggestionsTv = $this->modx->getOption(
+            'simplesearchplus.autosuggest_tv',
+            null,
+            $this->modx->getOption('simplesearch.autosuggest_tv', null, 'simpleSearchAutoSuggestions'),
+            true
+        );
 
         $c = $this->modx->newQuery(modTemplateVarResource::class);
         $c->leftJoin(modTemplateVar::class, 'modTemplateVar', 'tmplvarid = modTemplateVar.id');
