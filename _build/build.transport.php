@@ -48,11 +48,11 @@ function ensureComponentAutoloader(string $componentPath): void
     $autoload = <<<'PHP'
 <?php
 spl_autoload_register(static function ($class) {
-    $prefix = 'SimpleSearch\';
+    $prefix = 'SimpleSearch' . chr(92);
     if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
         return;
     }
-    $path = dirname(__DIR__) . '/src/' . str_replace('\', '/', substr($class, strlen($prefix))) . '.php';
+    $path = dirname(__DIR__) . '/src/' . str_replace(chr(92), '/', substr($class, strlen($prefix))) . '.php';
     if (is_file($path)) {
         require_once $path;
     }
