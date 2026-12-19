@@ -198,18 +198,11 @@ function addFileVehicle(modPackageBuilder $builder, string $source, string $targ
     }
 }
 
+@set_time_limit(0);
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+
 $repoRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR;
-$modxRoot = getenv('MODX_ROOT') ?: '';
-$options = getopt('', ['modx-root:']);
-if (!empty($options['modx-root'])) {
-    $modxRoot = $options['modx-root'];
-}
-$modxRoot = rtrim($modxRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-
-if ($modxRoot === DIRECTORY_SEPARATOR || !is_file($modxRoot . 'config.core.php')) {
-    buildFail('Set MODX_ROOT or pass --modx-root=/path/to/modx (the directory containing config.core.php).');
-}
-
 $componentPath = $repoRoot . 'core/components/simplesearch/';
 $assetsPath = $repoRoot . 'assets/components/simplesearch/';
 $gpmFile = $repoRoot . '_build/gpm.yaml';
@@ -218,28 +211,70 @@ foreach ([$componentPath . 'bootstrap.php', $assetsPath . 'connector.php', $gpmF
         buildFail("Required project file was not found: {$requiredFile}");
     }
 }
-
 ensureComponentAutoloader($componentPath);
 
-require_once $modxRoot . 'config.core.php';
-if (!defined('MODX_CORE_PATH') || !defined('MODX_CONFIG_KEY')) {
-    buildFail('The supplied MODX installation did not define MODX_CORE_PATH and MODX_CONFIG_KEY.');
+$localConfig = __DIR__ . DIRECTORY_SEPARATOR . 'build.config.php';
+if (is_file($localConfig)) {
+    require_once $localConfig;
 }
-$configFile = MODX_CORE_PATH . 'config/' . MODX_CONFIG_KEY . '.inc.php';
-$autoloadFile = MODX_CORE_PATH . 'vendor/autoload.php';
-if (!is_file($configFile) || !is_file($autoloadFile)) {
-    buildFail('Could not find the MODX config include or core/vendor/autoload.php in the supplied installation.');
-}
-require_once $configFile;
-require_once $autoloadFile;
 
-if (!class_exists(modX::class) || !class_exists(modPackageBuilder::class)) {
-    buildFail('MODX 3 classes could not be loaded; check the MODX_ROOT path and core dependencies.');
+// Find MODX core from an explicit path first, then by walking up from this extra.
+$corePath = defined('MODX_CORE_PATH') ? MODX_CORE_PATH : '';
+if ($corePath === '') {
+    $environmentCore = getenv('MODX_CORE_PATH');
+    if ($environmentCore !== false && trim($environmentCore) !== '') {
+        $corePath = trim($environmentCore);
+    } else {
+        $directory = __DIR__;
+        do {
+            $candidate = $directory . DIRECTORY_SEPARATOR . 'core';
+            if (is_file($candidate . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'config.inc.php')) {
+                $corePath = $candidate;
+                break;
+            }
+            $parent = dirname($directory);
+            if ($parent === $directory) {
+                break;
+            }
+            $directory = $parent;
+        } while (true);
+    }
+}
+
+if ($corePath === '') {
+    buildFail('MODX core not found. Set MODX_CORE_PATH or install this extra under the MODX root.');
+}
+$corePath = rtrim($corePath, '/\\') . DIRECTORY_SEPARATOR;
+if (!is_file($corePath . 'config' . DIRECTORY_SEPARATOR . 'config.inc.php')) {
+    buildFail("MODX_CORE_PATH does not contain config/config.inc.php: {$corePath}");
+}
+if (!defined('MODX_CORE_PATH')) {
+    define('MODX_CORE_PATH', $corePath);
+}
+
+$coreAutoload = MODX_CORE_PATH . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
+if (is_file($coreAutoload)) {
+    require_once $coreAutoload;
+}
+$bootstrap = MODX_CORE_PATH . 'model' . DIRECTORY_SEPARATOR . 'modx' . DIRECTORY_SEPARATOR . 'modx.class.php';
+if (is_file($bootstrap)) {
+    require_once $bootstrap;
+}
+if (!class_exists(modX::class)) {
+    buildFail("MODX bootstrap not found or could not be loaded from: {$bootstrap}");
 }
 
 /** @var modX $modx */
 $modx = new modX();
 $modx->initialize('mgr');
+$modx->setLogLevel(modX::LOG_LEVEL_INFO);
+$modx->setLogTarget('ECHO');
+if (!class_exists(modPackageBuilder::class)) {
+    $modx->loadClass('transport.modPackageBuilder', '', false, true);
+}
+if (!class_exists(modPackageBuilder::class)) {
+    buildFail('Could not load MODX modPackageBuilder from the selected core.');
+}
 
 $outputDirectory = $repoRoot . '_packages' . DIRECTORY_SEPARATOR;
 if (!is_dir($outputDirectory) && !mkdir($outputDirectory, 0775, true) && !is_dir($outputDirectory)) {
