@@ -21,3 +21,7 @@ $_lang['setting_simplesearch.driver_db_specific'] = 'Search Driver Database Spec
 $_lang['setting_simplesearch.driver_db_specific_desc'] = 'Set this to Yes if the search driver you are using uses derivative classes for different SQL drivers. (SQL searches will be Yes, Solr and other index-based searches will be No.)';
 $_lang['setting_simplesearch.autosuggest_tv'] = 'Autosuggest Template Variable';
 $_lang['setting_simplesearch.autosuggest_tv_desc'] = 'Provide the TV ID or name to use for generating a list of autosuggest search terms.';
+$_lang['setting_simplesearchplus.driver_class'] = 'Search Driver Class';
+$_lang['setting_simplesearchplus.driver_class_desc'] = 'Optional search driver class. Leave blank to use the built-in driver.';
+$_lang['setting_simplesearchplus.autosuggest_tv'] = 'Autosuggest Template Variable';
+$_lang['setting_simplesearchplus.autosuggest_tv_desc'] = 'Optional TV name or ID for autocomplete suggestions. Leave blank to use the legacy setting or the default TV.';

@@ -25,8 +25,18 @@ class SimpleSearch
     public function __construct(modX $modx, array $config = [])
     {
         $this->modx = $modx;
-        $corePath   = $this->modx->getOption('simplesearch.core_path', null, $this->modx->getOption('core_path') . 'components/simplesearch/');
-        $assetsUrl  = $this->modx->getOption('simplesearch.assets_url', null, $this->modx->getOption('assets_url') . 'components/simplesearch/');
+        $corePath = $this->modx->getOption(
+            'simplesearchplus.core_path',
+            null,
+            $this->modx->getOption('simplesearch.core_path', null, $this->modx->getOption('core_path') . 'components/simplesearch/'),
+            true
+        );
+        $assetsUrl = $this->modx->getOption(
+            'simplesearchplus.assets_url',
+            null,
+            $this->modx->getOption('simplesearch.assets_url', null, $this->modx->getOption('assets_url') . 'components/simplesearch/'),
+            true
+        );
 
         $this->config = array_merge([
             'corePath'        => $corePath,
@@ -115,7 +125,12 @@ class SimpleSearch
      */
     public function loadDriver(array $scriptProperties = []): bool
     {
-        $driverClass = $this->modx->getOption('simplesearch.driver_class', $scriptProperties, SimpleSearchDriverBasic::class, true);
+        $driverClass = $this->modx->getOption(
+            'simplesearchplus.driver_class',
+            $scriptProperties,
+            $this->modx->getOption('simplesearch.driver_class', $scriptProperties, SimpleSearchDriverBasic::class, true),
+            true
+        );
 
         if (!class_exists($driverClass)) {
             $this->modx->log(modX::LOG_LEVEL_ERROR, 'Could not load driver class: '.$driverClass);

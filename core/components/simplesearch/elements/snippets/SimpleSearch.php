@@ -21,7 +21,7 @@ if (empty($_REQUEST[$searchIndex])) {
         'query' => '',
     ));
 
-    return $search->output($output, $toPlaceholder);
+    return $search->output('<div data-simplesearch-results aria-live="polite">' . $output . '</div>', $toPlaceholder);
 }
 $searchString = $search->parseSearchString($_REQUEST[$searchIndex]);
 if (!$searchString) {
@@ -29,7 +29,7 @@ if (!$searchString) {
         'query' => $searchString,
     ));
 
-    return $search->output($output, $toPlaceholder);
+    return $search->output('<div data-simplesearch-results aria-live="polite">' . $output . '</div>', $toPlaceholder);
 }
 
 /* Setup default properties. */
@@ -180,5 +180,8 @@ if ($noResults) {
 } else {
     $output = $search->getChunk($containerTpl, $placeholders);
 }
+
+/* A stable fragment boundary lets the optional vanilla-JS client replace only search results. */
+$output = '<div data-simplesearch-results aria-live="polite">' . $output . '</div>';
 
 return $search->output($output, $toPlaceholder);

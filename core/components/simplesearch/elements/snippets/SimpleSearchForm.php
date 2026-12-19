@@ -16,6 +16,11 @@ $scriptProperties = array_merge(
         'method'        => 'get',
         'searchIndex'   => 'search',
         'toPlaceholder' => false,
+        'ajax'          => false,
+        'ajaxMinChars'  => 3,
+        'ajaxDelay'     => 250,
+        'ajaxResultsSelector' => '[data-simplesearch-results]',
+        'offsetIndex'   => 'simplesearch_offset',
         'landing'       => $modx->resource->get('id'),
 ), $scriptProperties);
 
@@ -35,7 +40,16 @@ $placeholders = array(
     'landing'     => $scriptProperties['landing'],
     'searchValue' => strip_tags(htmlspecialchars($searchValue, ENT_QUOTES, 'UTF-8')),
     'searchIndex' => $scriptProperties['searchIndex'],
+    'ajaxEnabled' => !empty($scriptProperties['ajax']) ? '1' : '0',
+    'ajaxMinChars' => max(1, (int) $scriptProperties['ajaxMinChars']),
+    'ajaxDelay' => max(0, (int) $scriptProperties['ajaxDelay']),
+    'ajaxResultsSelector' => htmlspecialchars($scriptProperties['ajaxResultsSelector'], ENT_QUOTES, 'UTF-8'),
+    'offsetIndex' => htmlspecialchars($scriptProperties['offsetIndex'], ENT_QUOTES, 'UTF-8'),
 );
+
+if (!empty($scriptProperties['ajax'])) {
+    $modx->regClientScript($search->config['assetsUrl'] . 'web/simplesearch-ajax.js');
+}
 
 $output = $search->getChunk($scriptProperties['tpl'], $placeholders);
 

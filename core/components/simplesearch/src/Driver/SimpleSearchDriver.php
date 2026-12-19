@@ -92,6 +92,12 @@ abstract class SimpleSearchDriver
     protected function sortResults(array $resources, array $scriptProperties) {
         /* Vars */
         $searchStyle  = $this->modx->getOption('searchStyle', $scriptProperties, 'partial');
+        if ($searchStyle === 'match' && (
+            trim((string) $this->modx->getOption('productFields', $scriptProperties, 'article,tags')) !== '' ||
+            trim((string) $this->modx->getOption('productOptions', $scriptProperties, '')) !== ''
+        )) {
+            $searchStyle = 'partial';
+        }
         $docFields    = explode(',', $this->modx->getOption('docFields', $scriptProperties, 'pagetitle,longtitle,alias,description,introtext,content'));
         $fieldPotency = array_map('trim', explode(',', $this->modx->getOption('fieldPotency', $scriptProperties, '')));
         foreach ($fieldPotency as $key => $field) {
@@ -138,6 +144,31 @@ abstract class SimpleSearchDriver
 
                         $this->searchScores[$resourceId] += $numberOfMatches * $potency;
                     }
+                }
+            }
+        }
+
+        /* MiniShop3 data fields and option values can contribute to relevance as well. */
+        $productFields = array_filter(array_map('trim', explode(',', $this->modx->getOption('productFields', $scriptProperties, 'article,tags'))));
+        $productOptions = array_filter(array_map('trim', explode(',', $this->modx->getOption('productOptions', $scriptProperties, ''))));
+        foreach ($resources as $resourceId => $resource) {
+            foreach (array_merge($productFields, $productOptions) as $field) {
+                if (!is_object($resource) || !method_exists($resource, 'get')) {
+                    continue;
+                }
+                $potency = array_key_exists($field, $fieldPotency) ? (int) $fieldPotency[$field] : 1;
+                $value = $resource->get($field);
+                if (is_array($value)) {
+                    $value = implode(' ', array_map('strval', $value));
+                }
+                foreach ($this->search->searchArray as $term) {
+                    $queryTerm = preg_quote($term, '/');
+                    $regex = ($searchStyle === 'partial') ? "/{$queryTerm}/i" : "/\\b{$queryTerm}\\b/i";
+                    $numberOfMatches = preg_match_all($regex, (string) $value);
+                    if (empty($this->searchScores[$resourceId])) {
+                        $this->searchScores[$resourceId] = 0;
+                    }
+                    $this->searchScores[$resourceId] += $numberOfMatches * $potency;
                 }
             }
         }
