@@ -1,15 +1,138 @@
-=====================
-Snippet: SimpleSearch
-=====================
-Version: 3.0.0-alpha
-Author: MODX LLC <help@modx.com>
-License: GNU GPLv2 (or later at your option)
+SimpleSearch Plus для MODX 3
+============================
 
-This is a simple search component. Please see the documentation at:
-https://docs.modx.com/extras/revo/simplesearch
+SimpleSearch Plus — компонент поиска по ресурсам MODX, основанный на MODX SimpleSearch. В этой версии есть включаемый AJAX-поиск без jQuery и интеграция с полями и опциями MiniShop3.
 
-Bugs and feature requests
--------------------------
-We value your feedback, feature requests and bug reports. Please issue them on GitHub (https://github.com/modxcms/SimpleSearch/issues/new).
+Требования
+----------
+- MODX Revolution 3.x.
+- PHP-версия, поддерживаемая установленной версией MODX.
+- MiniShop3 не обязателен. Без него поиск по ресурсам работает как обычно.
+- Для поиска по данным MiniShop3 используется стандартный SQL-драйвер компонента и таблицы MiniShop3.
 
-Thanks for using SimpleSearch!
+Установка
+---------
+Установите пакет через Extras → Installer, найдя SimpleSearch, затем очистите кэш MODX.
+
+Быстрый старт
+-------------
+1. На странице результатов разместите некэшируемый сниппет:
+
+   [[!SimpleSearch]]
+
+2. На странице с формой разместите некэшируемый сниппет и укажите ID страницы результатов:
+
+   [[!SimpleSearchForm? &landing=`12`]]
+
+   Замените 12 на ID ресурса, на котором вызван SimpleSearch. Если форма и результаты находятся на одной странице, можно использовать `&landing=`[[*id]]``.
+
+По умолчанию форма отправляет GET-запрос и использует параметр `search`. Параметры сниппетов можно передавать в вызове, например:
+
+   [[!SimpleSearch? &perPage=`12` &minChars=`2`]]
+
+AJAX-поиск без jQuery
+---------------------
+AJAX отключён по умолчанию. Для включения добавьте параметр `ajax` к SimpleSearchForm:
+
+   [[!SimpleSearchForm?
+       &landing=`12`
+       &ajax=`1`
+       &ajaxMinChars=`3`
+       &ajaxDelay=`250`
+   ]]
+
+При включённом AJAX компонент подключает файл `assets/components/simplesearch/web/simplesearch-ajax.js`. Скрипт использует браузерный `fetch`, не требует jQuery и отправляет запрос при вводе с debounce-задержкой. Отправка по Enter также выполняется через AJAX.
+
+Условия работы:
+- На странице, где находится форма, должен присутствовать блок результатов SimpleSearch.
+- Ответ страницы `landing` должен содержать блок результатов. Стандартный вывод SimpleSearch автоматически обёрнут в `<div data-simplesearch-results aria-live="polite">…</div>`.
+- Если используется собственная обёртка, задайте одинаковый CSS-селектор в `ajaxResultsSelector` и обеспечьте, чтобы он находился и в текущем DOM, и в HTML-ответе страницы результатов.
+- Если целевой блок не найден или JavaScript отключён, форма отправляется обычным способом.
+
+Пример формы и результатов на одной странице:
+
+   [[!SimpleSearchForm? &landing=`[[*id]]` &ajax=`1`]]
+   [[!SimpleSearch? &perPage=`10`]]
+
+Форма может быть размещена на странице, отличной от страницы результатов, если на странице с формой также есть подходящий блок результатов, а URL `landing` возвращает его. При настройке пользовательского шаблона формы сохраните атрибуты `data-simplesearch-ajax`, `data-ajax-min-chars`, `data-ajax-delay`, `data-ajax-results-selector` и `data-ajax-offset-index` либо подключите собственный JavaScript.
+
+Параметры SimpleSearchForm
+--------------------------
+- `tpl` — чанк формы, по умолчанию `SearchForm`.
+- `landing` — ID ресурса с результатами; по умолчанию текущий ресурс.
+- `searchIndex` — имя параметра запроса, по умолчанию `search`.
+- `method` — GET или POST, по умолчанию GET.
+- `ajax` — включить AJAX-улучшение формы, по умолчанию `0`.
+- `ajaxMinChars` — минимальная длина запроса для AJAX-запроса, по умолчанию `3`.
+- `ajaxDelay` — задержка debounce в миллисекундах, по умолчанию `250`.
+- `ajaxResultsSelector` — CSS-селектор блока результатов, по умолчанию `[data-simplesearch-results]`.
+- `offsetIndex` — параметр смещения пагинации, по умолчанию `simplesearch_offset`.
+- `toPlaceholder` — сохранить результат сниппета в плейсхолдер вместо непосредственного вывода.
+
+Поиск по MiniShop3
+------------------
+При наличии MiniShop3 можно включить поля товара и значения опций в поиск. Настройки задаются у сниппета SimpleSearch:
+
+   [[!SimpleSearch?
+       &productFields=`article,tags,made_in`
+       &productOptions=`color,size`
+   ]]
+
+`productFields` — список через запятую полей данных товара из MiniShop3, например `article`, `price`, `old_price`, `stock`, `weight`, `made_in`, `tags`, `color`, `size` и другие поля модели msProductData. По умолчанию проверяются `article,tags`. Передайте пустое значение (`&productFields=```) для отключения поиска по этим полям.
+
+`productOptions` — список ключей опций из MiniShop3, значения которых участвуют в поиске. Например, `color,size` ограничивает поиск этими опциями. По умолчанию список пуст.
+
+Поиск по данным товара и опциям использует частичное совпадение LIKE. Если задан `searchStyle=match`, при включённых полях или опциях MiniShop3 драйвер автоматически переключается на частичный поиск: соответствующие колонки MiniShop3 не всегда имеют FULLTEXT-индексы. Остальная фильтрация SimpleSearch (публикация, searchable, контекст, IDs и hidemenu) сохраняется.
+
+Объекты MiniShop3 возвращают поля товара и опции в стандартном массиве результата ресурса. Их можно использовать в чанке `tpl`, например:
+
+   <article>
+       <a href="[[+link]]">[[+pagetitle]]</a>
+       <div>Артикул: [[+article]]</div>
+       <div>Цена: [[+price]]</div>
+   </article>
+
+Для вывода значений конкретных опций используйте формат, предоставляемый установленной версией MiniShop3; при необходимости проверьте массив товара через собственный сниппет или pdoTools.
+
+Основные параметры SimpleSearch
+-------------------------------
+- `tpl` — чанк одного результата, по умолчанию `SearchResult`.
+- `containerTpl` — обёртка результатов, по умолчанию `SearchResults`.
+- `perPage` — результатов на странице, по умолчанию `10`.
+- `minChars` — минимальная длина каждого поискового слова, по умолчанию `3`.
+- `searchIndex` — имя параметра запроса, по умолчанию `search`.
+- `docFields` — поля ресурса через запятую, по умолчанию `pagetitle,longtitle,alias,description,introtext,content`.
+- `searchStyle` — `partial` (LIKE) или `match` (MATCH/AGAINST, если поддерживается схемой).
+- `includeTVs` и `includeTVList` — включение TV в поиск/вывод; включайте только необходимые TV, поскольку это может повлиять на производительность.
+- `ids`, `idType`, `depth`, `exclude` — ограничение поиска по ID и дереву ресурсов.
+- `contexts`, `hideMenu` — ограничение по контекстам и hidemenu.
+- `fieldPotency` — веса полей для сортировки по релевантности, например `pagetitle:3,content:1`.
+- `sortBy`, `sortDir` — сортировка по полям ресурса вместо сортировки по релевантности.
+- `highlightResults`, `highlightClass`, `highlightTag` — подсветка совпадений.
+- `showExtract`, `extractSource`, `extractLength`, `extractEllipsis` — фрагмент текста в результате.
+- `offsetIndex`, `pageLimit`, `pageTpl`, `currentPageTpl` и параметры `pageFirstTpl`, `pageLastTpl`, `pagePrevTpl`, `pageNextTpl` — настройка пагинации.
+- `postHooks`, `activeFacet`, `facetLimit` — пост-обработка и фасеты.
+
+Имена и значения параметров чувствительны к конфигурации конкретного вызова. Полный список свойств также доступен в настройках сниппета MODX и файле `_build/gpm.yaml`.
+
+AJAX-события
+------------
+К форме при включённом AJAX можно привязать пользовательский интерфейс, слушая события DOM:
+- `simplesearch:loading` — запрос начат;
+- `simplesearch:updated` — результаты обновлены (событие отправляется форме и блоку результатов, `event.detail.query` содержит запрос);
+- `simplesearch:error` — запрос завершился ошибкой.
+
+Автодополнение
+--------------
+Компонент также содержит отдельный endpoint подсказок `assets/components/simplesearch/connector.php?action=web/autosuggestions`. Источник — TV со списком слов через запятую, задаваемый системной настройкой `simplesearch.autosuggest_tv`. Это отдельная функция от AJAX-обновления результатов; пример интеграции находится в README проекта.
+
+Замечания по безопасности и производительности
+----------------------------------------------
+- Не используйте кэшируемый вызов сниппета результатов для персонализированных или зависящих от запроса данных.
+- Список `productFields` и ключей `productOptions` задаётся администратором компонента; запросы пользователя в эти имена полей не подставляются.
+- Поиск по большим наборам ресурсов, TV и опций может быть ресурсоёмким. Ограничивайте области поиска и включайте только нужные поля.
+- AJAX-запрос возвращает HTML всей страницы `landing`, после чего браузер извлекает заданный блок результатов. Для проектов с тяжёлым шаблоном страницы рассмотрите собственный лёгкий endpoint/шаблон.
+
+Обратная связь
+--------------
+Сообщайте об ошибках и предлагайте улучшения в репозитории SimpleSearchPlus: https://github.com/fastdevlab/SimpleSearchPlus/issues.

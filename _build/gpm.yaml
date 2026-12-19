@@ -84,6 +84,15 @@ snippets:
         type: combo-boolean
         value: '0'
         lexicon: simplesearch:properties
+      - name: productFields
+        description: simplesearch.productfields_desc
+        type: textfield
+        value: article,tags
+        lexicon: simplesearch:properties
+      - name: productOptions
+        description: simplesearch.productoptions_desc
+        type: textfield
+        lexicon: simplesearch:properties
       - name: processTVs
         description: simplesearch.processtvs_desc
         type: combo-boolean
@@ -282,6 +291,31 @@ snippets:
           - text: simplesearch.post
             value: post
         value: get
+        lexicon: simplesearch:properties
+      - name: ajax
+        description: simplesearch.ajax_desc
+        type: combo-boolean
+        value: '0'
+        lexicon: simplesearch:properties
+      - name: ajaxMinChars
+        description: simplesearch.ajaxminchars_desc
+        type: textfield
+        value: '3'
+        lexicon: simplesearch:properties
+      - name: ajaxDelay
+        description: simplesearch.ajaxdelay_desc
+        type: textfield
+        value: '250'
+        lexicon: simplesearch:properties
+      - name: ajaxResultsSelector
+        description: simplesearch.ajaxresultsselector_desc
+        type: textfield
+        value: '[data-simplesearch-results]'
+        lexicon: simplesearch:properties
+      - name: offsetIndex
+        description: simplesearch.offsetindex_desc
+        type: textfield
+        value: simplesearch_offset
         lexicon: simplesearch:properties
       - name: toPlaceholder
         description: simplesearch.toplaceholder_desc

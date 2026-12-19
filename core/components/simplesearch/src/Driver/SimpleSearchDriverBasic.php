@@ -54,9 +54,38 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
         $includeTVs    = $this->modx->getOption('includeTVs', $scriptProperties, false);
         $includeTVList = $this->modx->getOption('includeTVList', $scriptProperties, '');
         $includedTVIds = array();
+        $productFields = $this->parseFieldList($this->modx->getOption('productFields', $scriptProperties, 'article,tags'));
+        $productOptions = $this->parseFieldList($this->modx->getOption('productOptions', $scriptProperties, ''));
+        $ms3DataClass = 'MiniShop3\\Model\\msProductData';
+        $ms3OptionClass = 'MiniShop3\\Model\\msProductOption';
+        $hasMiniShop3 = false;
 
+        /* MiniShop3 is optional: load its xPDO package only when installed and requested. */
+        if ($productFields || $productOptions) {
+            $ms3ModelPath = rtrim($this->modx->getOption('ms3_core_path', null,
+                $this->modx->getOption('core_path') . 'components/minishop3/'), '/') . '/src/Model/';
+            if (is_file($ms3ModelPath . 'metadata.mysql.php')) {
+                $this->modx->addPackage('MiniShop3\\Model', $ms3ModelPath);
+                $hasMiniShop3 = class_exists($ms3DataClass) && (!$productOptions || class_exists($ms3OptionClass));
+            }
+        }
+        if (!$hasMiniShop3) {
+            $productFields = $productOptions = array();
+        }
+        if (($productFields || $productOptions) && $searchStyle === 'match') {
+            // MiniShop3 columns and option values are not guaranteed to have FULLTEXT indexes.
+            $searchStyle = 'partial';
+        }
 
         $c = $this->modx->newQuery(modResource::class);
+        if ($hasMiniShop3 && $productFields) {
+            $c->leftJoin($ms3DataClass, 'ProductData', 'modResource.id = ProductData.id');
+        }
+        if ($hasMiniShop3 && $productOptions) {
+            $quotedOptionKeys = array_map([$this->modx, 'quote'], $productOptions);
+            $joinCondition = 'modResource.id = ProductOption.product_id AND `ProductOption`.`key` IN (' . implode(',', $quotedOptionKeys) . ')';
+            $c->leftJoin($ms3OptionClass, 'ProductOption', $joinCondition);
+        }
         if ($includeTVs) {
             $c->leftJoin(modTemplateVarResource::class, 'TemplateVarResources');
             if (!empty($includeTVList)) {
@@ -106,6 +135,13 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
             }
         }
 
+        $searchFields = array_merge($docFields, array_map(static function ($field) {
+            return 'ProductData.' . $field;
+        }, $productFields));
+        if ($productOptions) {
+            $searchFields[] = 'ProductOption.value';
+        }
+
         /* Process conditional clauses */
         $whereGroup = 1;
         if ($searchStyle === 'partial' || $this->modx->config['dbtype'] === 'sqlsrv') {
@@ -120,7 +156,7 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
                     }
 
                     $term = $wildcard . $term . $wildcard;
-                    foreach ($docFields as $field) {
+                    foreach ($searchFields as $field) {
                         $whereArray[] = array($field . ':LIKE', $term, xPDOQuery::SQL_OR, $whereGroup);
                     }
 
@@ -148,7 +184,7 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
                 }
             } else {
                 $term = $wildcard . $this->searchString . $wildcard;
-                foreach ($docFields as $field) {
+                foreach ($searchFields as $field) {
                     $whereArray[] = array($field.':LIKE', $term,xPDOQuery::SQL_OR, $whereGroup);
                 }
                 if ($includeTVs) {
@@ -186,6 +222,9 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
             $c->andCondition(array('AND:id:!=' => ''), null, $whereGroup - 1); // xpdo hack: pad last condition...
         } else {
             $fields = $this->modx->getSelectColumns('modResource', '', '', $docFields);
+            if ($productFields) {
+                $fields .= ',' . $this->modx->getSelectColumns($ms3DataClass, 'ProductData', '', $productFields);
+            }
             if (is_array($customPackages) && !empty($customPackages)) {
                 foreach ($customPackages as $package) {
                     $fields .= (!empty($fields) ? ',' : '') . $this->modx->getSelectColumns($package[0], $package[0], '', explode(',', $package[1]));
@@ -250,8 +289,6 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
             $c->where(array('hidemenu' => $hideMenu === 1));
         }
 
-        $total = $this->modx->getCount(modResource::class, $c);
-
         $c->query['distinct'] = 'DISTINCT';
         if (!empty($scriptProperties['sortBy'])) {
             $sortDir  = $this->modx->getOption('sortDir', $scriptProperties, 'DESC');
@@ -268,6 +305,7 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
         }
 
         $resources = $this->modx->getCollection(modResource::class, $c);
+        $total = count($resources);
         if (empty($scriptProperties['sortBy'])) {
             $resources = $this->sortResults($resources, $scriptProperties);
         }
@@ -312,6 +350,20 @@ class SimpleSearchDriverBasic extends SimpleSearchDriver
             'total'   => $total,
             'results' => $list,
         );
+    }
+
+    /**
+     * Parse a comma-separated list of safe field or option keys.
+     *
+     * @param string $list
+     * @return array
+     */
+    private function parseFieldList(string $list): array
+    {
+        $fields = array_map('trim', explode(',', $list));
+        return array_values(array_unique(array_filter($fields, static function ($field) {
+            return $field !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $field);
+        })));
     }
 
     /**
