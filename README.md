@@ -55,6 +55,16 @@ When MiniShop3 is installed, the standard SQL driver can search product data fie
 
 Product data is searched through MiniShop3's product data table and option values through the selected option keys. Defaults for package-generated calls include `article,tags`; use an empty value to disable product field searching. Product field values and MiniShop3's option values are included in product result arrays/chunks by MiniShop3. When MiniShop3 fields or options are enabled, the driver uses partial matching even if `searchStyle=match` is set, because MiniShop3 columns do not necessarily have FULLTEXT indexes. On sites without MiniShop3, the optional integration is ignored and no MiniShop3 dependency is loaded.
 
+## Building an installable transport package
+
+The transport builder uses an installed MODX 3 site as its package-building environment. Set `MODX_ROOT` to the directory containing that site's `config.core.php`, then run from the repository root:
+
+```sh
+MODX_ROOT=/path/to/modx php _build/build.transport.php
+```
+
+Or pass `--modx-root=/path/to/modx`. The generated archive is written to the ignored `_packages/` directory. The builder packages component and asset files, the namespace, chunks, snippets with their property definitions from `_build/gpm.yaml`, and system settings. See the Russian component manual at [`core/components/simplesearch/docs/readme.txt`](core/components/simplesearch/docs/readme.txt).
+
 ## Bugs and feature requests
 We value your feedback, feature requests and bug reports. Please issue them on [Github](https://github.com/modxcms/SimpleSearch/issues/new)..
 
